@@ -61,7 +61,7 @@
 
 - name: re-review
   color: "e4a621"
-  description: "Re-review requested; the review-comment check needs a new comment after the head commit"
+  description: "Re-review requested; needs a new review comment after this label or the last push"
 
 # Area (examples; adapt per repository)
 - name: area:ui

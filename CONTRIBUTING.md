@@ -50,9 +50,11 @@ changes, attach screenshots or a short recording under Evidence. Do not
 commit secrets, credentials, or private data.
 
 Reviewers leave a comment that follows
-[docs/review-comment.md](docs/review-comment.md). The `review-comment`
-check goes red until that comment is present. If the pull request has
-the `re-review` label, the comment must be created after the head commit.
+[docs/review-comment.md](docs/review-comment.md). The **Review comment**
+check is warning-only: it shows `neutral` until that comment is present and
+`success` after, and it never fails. If the pull request has the
+`re-review` label, the comment must be created after the later of the
+label being applied and the last push to the branch.
 
 ## Decisions
 
