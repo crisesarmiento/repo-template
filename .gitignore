@@ -1,2 +1,4 @@
-# Local OpenCode config and lockfiles. Do not commit.
-.opencode/
+# Local OpenCode config (model presets, local settings). Do not commit.
+# Keep the cstack lock tracked until cstack v0.1.2 moves it (cstack#24).
+.opencode/*
+!.opencode/cstack.lock.json
