@@ -1,28 +1,41 @@
 Closes #
 
-<!-- Base the PR on the default working branch (`main`, or `develop` if that is the working branch). -->
+<!--
+  Base the PR on the default working branch (`main`, or `develop` if that is
+  the working branch).
+
+  These five section headings are in English because that is the language of
+  this template repository. Each repository should keep the same five
+  sections and write the headings in that repository's language.
+-->
+
+## Why
+
+-
 
 ## What changed
 
 -
 
-## How tested
+## Scope
 
-Commands run (lint, tests, or other checks) and their results:
+<!-- What is in this PR, and what is explicitly out of scope? -->
+
+-
+
+## Evidence
+
+<!--
+  Commands run, their results, and any other evidence that supports the
+  change. For UI changes, attach screenshots or a short recording.
+-->
 
 ```bash
 
 ```
 
-## Screenshots (if UI)
+## How to verify
 
-<!-- Attach screenshots or a short recording for visual changes. -->
+<!-- How a reviewer can confirm the change. -->
 
-## Checklist
-
-- [ ] Lint and tests were run locally and are green
-- [ ] CI is green
-- [ ] Scope stays inside the linked issue
-- [ ] Docs updated, or not applicable
-- [ ] No tests weakened, skipped, or deleted to go green
-- [ ] No secrets, credentials, or private data committed
+-

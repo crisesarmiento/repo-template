@@ -88,13 +88,15 @@ until the maintainer has approved them for that repository.
 | [SECURITY.md](SECURITY.md) | Private vulnerability reporting (no email) |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1, reports through GitHub |
 | [AGENTS.md](AGENTS.md) | Command placeholders and rules for coding agents |
-| [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) | Bug, Feature, and Decision forms; blank issues off |
-| [.github/pull_request_template.md](.github/pull_request_template.md) | `Closes #`, what changed, how tested, checklist |
+| [.gitignore](.gitignore) | Ignores `.opencode/` |
+| [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) | Bug, Feature, Decision, and Chore forms; blank issues off |
+| [.github/pull_request_template.md](.github/pull_request_template.md) | `Closes #`, Why, What changed, Scope, Evidence, How to verify |
 | [.github/dependabot.yml](.github/dependabot.yml) | Weekly GitHub Actions updates; commented npm example |
 | [.github/labels.yml](.github/labels.yml) | Standard labels |
 | [scripts/sync-labels.sh](scripts/sync-labels.sh) | Apply those labels with `gh label create --force` |
 | [`.github/rulesets/main.json`](.github/rulesets/main.json) | Default-branch ruleset (no status checks in the base file) |
 | [scripts/apply-ruleset.sh](scripts/apply-ruleset.sh) | Create or update that ruleset with `gh` |
+| [docs/review-comment.md](docs/review-comment.md) | Review comment skeleton (`**Review · <Bot>**`) |
 | [docs/github-project.md](docs/github-project.md) | Project views, fields, and automations |
 | [docs/repo-settings.md](docs/repo-settings.md) | Branch rules, security settings, and per-repo git identity |
 

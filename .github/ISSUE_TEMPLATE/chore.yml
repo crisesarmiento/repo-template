@@ -1,0 +1,27 @@
+name: Chore
+description: Request maintenance, documentation, or configuration work
+labels: ["tipo:chore"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What should change?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Why is this needed now?
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Observable, testable bullets that would mean this work is complete.
+      placeholder: |
+        - [ ]
+    validations:
+      required: true
