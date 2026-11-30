@@ -36,6 +36,8 @@ lint, and test commands. Keep this file accurate; agents and humans rely on it.
 - Use conventional commit messages (`feat:`, `fix:`, `docs:`, `test:`,
   `chore:`).
 - Squash merge only, after CI is green and the maintainer accepts the PR.
+- When reviewing a pull request, leave a comment that follows
+  [docs/review-comment.md](docs/review-comment.md).
 
 ## Branch protection
 
