@@ -14,7 +14,7 @@ head commit is required only when Cristian asked for a re-review.
 
 The CI check that looks for this comment is added in a later change. It
 will match the `**Review · <Bot>**` line plus a line that starts with
-`Veredicto:`, not the GitHub author. The check warns; it does not replace
+`Veredicto:`, not the GitHub author. Bold is accepted too: `**Veredicto:**` matches the same as `Veredicto:`. The check warns; it does not replace
 Cristian's ok to merge.
 
 ## Skeleton
@@ -52,4 +52,6 @@ Veredicto: Mergeá / No mergees / Pregunta para Cristian
 ### Reglas citadas
 
 -
+
+— <Bot>
 ```

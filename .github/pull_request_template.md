@@ -34,6 +34,9 @@ Closes #
 
 ```
 
+- [ ] No tests weakened or removed to make CI pass
+- [ ] Docs updated (or not needed)
+
 ## How to verify
 
 <!-- How a reviewer can confirm the change. -->
