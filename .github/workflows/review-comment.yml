@@ -1,0 +1,112 @@
+name: review-comment
+
+# Warns when a pull request is missing a reviewer comment in the format
+# documented in docs/review-comment.md. The check goes red; it does not
+# comment, add labels, or block the merge on its own. Cristian merges.
+#
+# On pull_request events the check is attached to the PR head. GitHub runs
+# issue_comment and pull_request_review workflows from the default branch,
+# so those runs do not update the PR check; re-run the pull_request job
+# (or push a commit) after the comment is posted if the PR check is still
+# red. The check does not use pull_request_target or any secrets.
+
+"on":
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  pull-requests: read
+  issues: read
+  contents: read
+
+concurrency:
+  group: review-comment-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-comment:
+    name: Review comment
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const {
+              isReviewComment,
+              isReviewCommentAfter,
+            } = require(`${process.env.GITHUB_WORKSPACE}/scripts/review-comment-match.js`)
+
+            const { owner, repo } = context.repo
+            const prNumber =
+              (context.payload.pull_request && context.payload.pull_request.number) ||
+              (context.payload.issue && context.payload.issue.number)
+
+            if (!prNumber) {
+              core.setFailed('Could not determine the pull request number.')
+              return
+            }
+
+            const { data: pr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: prNumber,
+            })
+
+            const issueComments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: prNumber, per_page: 100 }
+            )
+            const reviews = await github.paginate(
+              github.rest.pulls.listReviews,
+              { owner, repo, pull_number: prNumber, per_page: 100 }
+            )
+
+            const candidates = [
+              ...issueComments.map((comment) => ({
+                body: comment.body,
+                created_at: comment.created_at,
+              })),
+              ...reviews.map((review) => ({
+                body: review.body,
+                created_at: review.submitted_at,
+              })),
+            ]
+
+            const reReview = (pr.labels || []).some(
+              (label) => label.name === 're-review'
+            )
+
+            let matched
+            if (reReview) {
+              const { data: commit } = await github.rest.repos.getCommit({
+                owner,
+                repo,
+                ref: pr.head.sha,
+              })
+              const headDate =
+                (commit.commit.committer && commit.commit.committer.date) ||
+                (commit.commit.author && commit.commit.author.date)
+              matched = candidates.find((comment) =>
+                isReviewCommentAfter(comment, headDate)
+              )
+            } else {
+              matched = candidates.find((comment) => isReviewComment(comment.body))
+            }
+
+            if (!matched) {
+              const hint = reReview
+                ? 'This pull request has the `re-review` label, so a matching comment must be created after the head commit. Editing an earlier comment is not enough.'
+                : 'A matching comment on any commit of this pull request is enough.'
+              core.setFailed(
+                `No reviewer comment found in the expected format. Leave a comment that follows docs/review-comment.md: a line \`**Review · <Bot>**\` and a line that starts with \`Veredicto:\` or \`**Veredicto:**\`. Do not filter by author; bots comment with the maintainer account. ${hint} This check only warns; it does not block the merge on its own.`
+              )
+            }

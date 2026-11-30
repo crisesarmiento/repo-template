@@ -97,6 +97,7 @@ until the maintainer has approved them for that repository.
 | [`.github/rulesets/main.json`](.github/rulesets/main.json) | Default-branch ruleset (no status checks in the base file) |
 | [scripts/apply-ruleset.sh](scripts/apply-ruleset.sh) | Create or update that ruleset with `gh` |
 | [docs/review-comment.md](docs/review-comment.md) | Review comment skeleton (`**Review · <Bot>**`) |
+| [`.github/workflows/review-comment.yml`](.github/workflows/review-comment.yml) | Check that warns when a PR is missing a reviewer comment |
 | [docs/github-project.md](docs/github-project.md) | Project views, fields, and automations |
 | [docs/repo-settings.md](docs/repo-settings.md) | Branch rules, security settings, and per-repo git identity |
 

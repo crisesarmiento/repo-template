@@ -9,13 +9,19 @@ author. Each reviewer signs the comment with the fixed first line
 `**Review · <Bot>**` (for example `**Review · Vector**`). Replace `<Bot>`
 with the reviewer's name.
 
-A comment on any commit of the pull request is enough. A comment on the
-head commit is required only when Cristian asked for a re-review.
+A comment on any commit of the pull request is enough.
 
-The CI check that looks for this comment is added in a later change. It
-will match the `**Review · <Bot>**` line plus a line that starts with
-`Veredicto:`, not the GitHub author. Bold is accepted too: `**Veredicto:**` matches the same as `Veredicto:`. The check warns; it does not replace
-Cristian's ok to merge.
+The CI check [`.github/workflows/review-comment.yml`](../.github/workflows/review-comment.yml)
+looks for an issue comment or a review body with a line `**Review · <Bot>**`
+and a line that starts with `Veredicto:` or `**Veredicto:**`. It does not
+filter by GitHub author. If no such comment is found, the check fails and
+points here. The check only warns: it does not comment, add labels, or
+replace Cristian's ok to merge.
+
+When Cristian asks for a re-review, add the `re-review` label to the pull
+request. While that label is present, the check requires a matching
+comment created after the head commit. Editing an earlier comment is not
+enough; leave a new one.
 
 ## Skeleton
 
