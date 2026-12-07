@@ -1,0 +1,172 @@
+name: review-comment
+
+# Warns when a pull request is missing a reviewer comment in the format
+# documented in docs/review-comment.md. Warning-only: the job never fails.
+# It publishes a check run named "Review comment" on the PR head commit,
+# concluding "success" when a matching comment exists and "neutral" when it
+# is missing. It does not comment, add labels, or block the merge. Cristian
+# merges.
+#
+# GitHub runs issue_comment and pull_request_review workflows from the
+# default branch, not on the PR head. That is why every run (including those)
+# creates or updates the "Review comment" check run on pr.head.sha through
+# the Checks API, which needs `checks: write`. Rollback: remove that
+# permission and the check-run step falls back to a warning in the job log.
+# The check does not use pull_request_target or any secrets.
+
+"on":
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  checks: write
+  pull-requests: read
+  issues: read
+  contents: read
+
+# The event name is part of the group, so a comment never cancels the
+# pull_request run for the head (and vice versa).
+concurrency:
+  group: review-comment-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-comment:
+    # The published check run is named "Review comment"; the job uses a
+    # different name so the two do not collide on the same commit.
+    name: Evaluate review comment
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const {
+              CHECK_NAME,
+              RE_REVIEW_LABEL,
+              latestLabelAppliedAt,
+              reReviewCutoff,
+              evaluate,
+            } = require(`${process.env.GITHUB_WORKSPACE}/scripts/review-comment-match.js`)
+
+            const { owner, repo } = context.repo
+            const prNumber =
+              (context.payload.pull_request && context.payload.pull_request.number) ||
+              (context.payload.issue && context.payload.issue.number)
+
+            if (!prNumber) {
+              core.warning('Could not determine the pull request number; nothing to check.')
+              return
+            }
+
+            const { data: pr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: prNumber,
+            })
+
+            const issueComments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: prNumber, per_page: 100 }
+            )
+            const reviews = await github.paginate(
+              github.rest.pulls.listReviews,
+              { owner, repo, pull_number: prNumber, per_page: 100 }
+            )
+
+            const candidates = [
+              ...issueComments.map((comment) => ({
+                body: comment.body,
+                created_at: comment.created_at,
+              })),
+              ...reviews.map((review) => ({
+                body: review.body,
+                created_at: review.submitted_at,
+              })),
+            ]
+
+            const reReview = (pr.labels || []).some(
+              (label) => label.name === RE_REVIEW_LABEL
+            )
+
+            let cutoff = null
+            if (reReview) {
+              const events = await github.paginate(
+                github.rest.issues.listEvents,
+                { owner, repo, issue_number: prNumber, per_page: 100 }
+              )
+              const labelAppliedAt = latestLabelAppliedAt(events, RE_REVIEW_LABEL)
+
+              // Last push to the head branch (repository activity API). Only
+              // available when the head branch lives in this repository.
+              let lastPushAt = null
+              if (pr.head.repo && pr.head.repo.full_name === `${owner}/${repo}`) {
+                try {
+                  const { data: activity } = await github.request(
+                    'GET /repos/{owner}/{repo}/activity',
+                    {
+                      owner,
+                      repo,
+                      ref: `refs/heads/${pr.head.ref}`,
+                      activity_type: 'push',
+                      direction: 'desc',
+                      per_page: 1,
+                    }
+                  )
+                  if (activity.length > 0) lastPushAt = activity[0].timestamp
+                } catch (err) {
+                  core.warning(`Could not read the last push time: ${err.message}`)
+                }
+              }
+              cutoff = reReviewCutoff(labelAppliedAt, lastPushAt)
+            }
+
+            const result = evaluate({ candidates, reReview, cutoff })
+
+            if (result.conclusion !== 'success') {
+              core.warning(`${result.title}. ${result.summary}`)
+            }
+            await core.summary
+              .addHeading(`${CHECK_NAME}: ${result.conclusion}`, 3)
+              .addRaw(`${result.title}\n\n${result.summary}\n`)
+              .write()
+
+            // Create or update the "Review comment" check run on the PR head.
+            const output = { title: result.title, summary: result.summary }
+            try {
+              const { data: existing } = await github.rest.checks.listForRef({
+                owner,
+                repo,
+                ref: pr.head.sha,
+                check_name: CHECK_NAME,
+                filter: 'latest',
+              })
+              const ours = (existing.check_runs || []).find(
+                (run) => run.app && run.app.slug === 'github-actions'
+              )
+              const fields = {
+                owner,
+                repo,
+                name: CHECK_NAME,
+                status: 'completed',
+                conclusion: result.conclusion,
+                completed_at: new Date().toISOString(),
+                output,
+              }
+              if (ours) {
+                await github.rest.checks.update({ ...fields, check_run_id: ours.id })
+              } else {
+                await github.rest.checks.create({ ...fields, head_sha: pr.head.sha })
+              }
+            } catch (err) {
+              // Fork PRs get a read-only token. Stay warning-only.
+              core.warning(`Could not publish the "${CHECK_NAME}" check run: ${err.message}`)
+            }

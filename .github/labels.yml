@@ -59,6 +59,10 @@
   color: "0e8a16"
   description: "Ready for a coding agent to pick up"
 
+- name: re-review
+  color: "e4a621"
+  description: "Re-review requested; needs a new review comment after this label or the last push"
+
 # Area (examples; adapt per repository)
 - name: area:ui
   color: "1d76db"
